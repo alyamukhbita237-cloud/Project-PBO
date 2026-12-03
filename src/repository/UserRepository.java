@@ -1,0 +1,140 @@
+package repository;
+import config.DatabaseConnection;
+import model.User;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
+
+public class UserRepository implements CrudRepository<User, Integer> {
+    private static final String TABEL = "users";
+
+    @Override
+    public List<User> findAll() {
+        return search("");
+    }
+
+    public List<User> search(String keyword) {
+        String sql = "SELECT * FROM " + TABEL
+                + " WHERE nama_user ILIKE ? OR email ILIKE ?"
+                + " OR CAST(role AS TEXT) ILIKE ? OR no_hp ILIKE ?"
+                + " ORDER BY id_user";
+
+        List<User> daftar = new ArrayList<>();
+        try (Connection conn = bukaKoneksi();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 1; i <= 4; i++) {
+                ps.setString(i, "%" + keyword + "%");
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    daftar.add(ubahKeUser(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+        return daftar;
+    }
+
+    @Override
+    public User findById(Integer idUser) {
+        String sql = "SELECT * FROM " + TABEL + " WHERE id_user = ?";
+        try (Connection conn = bukaKoneksi();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idUser);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? ubahKeUser(rs) : null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    public boolean emailDipakai(String email, int idUser) {
+        String sql = "SELECT 1 FROM " + TABEL + " WHERE LOWER(email) = LOWER(?) AND id_user <> ?";
+        try (Connection conn = bukaKoneksi();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email);
+            ps.setInt(2, idUser);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void save(User user) {
+        String sql = "INSERT INTO " + TABEL
+                + " (nama_user, email, password, role, no_hp, alamat)"
+                + " VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conn = bukaKoneksi();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            isiParameter(ps, user);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void update(User user) {
+        String sql = "UPDATE " + TABEL
+                + " SET nama_user = ?, email = ?, password = ?,"
+                + " role = ?, no_hp = ?, alamat = ?"
+                + " WHERE id_user = ?";
+        try (Connection conn = bukaKoneksi();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            isiParameter(ps, user);
+            ps.setInt(7, user.getIdUser());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void delete(Integer idUser) {
+        String sql = "DELETE FROM " + TABEL + " WHERE id_user = ?";
+        try (Connection conn = bukaKoneksi();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idUser);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    private Connection bukaKoneksi() throws SQLException {
+        Connection conn = DatabaseConnection.getConnection();
+        if (conn == null) {
+            throw new SQLException("Koneksi ke database gagal. " + "Periksa config.properties dan internet.");
+        }
+        return conn;
+    }
+
+    private void isiParameter(PreparedStatement ps, User user) throws SQLException {
+        ps.setString(1, user.getNamaUser());
+        ps.setString(2, user.getEmail());
+        ps.setString(3, user.getPassword());
+        ps.setObject(4, user.getRole(), Types.OTHER);
+        ps.setString(5, user.getNoHp());
+        ps.setString(6, user.getAlamat());
+    }
+
+    private User ubahKeUser(ResultSet rs) throws SQLException {
+        return new User(
+                rs.getInt("id_user"),
+                rs.getString("nama_user"),
+                rs.getString("email"),
+                rs.getString("password"),
+                rs.getString("role"),
+                rs.getString("no_hp"),
+                rs.getString("alamat"));
+    }
+}
