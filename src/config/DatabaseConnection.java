@@ -20,7 +20,7 @@ public class DatabaseConnection {
             String username = properties.getProperty("db.username");
             String password = properties.getProperty("db.password");
             
-            String url = "jdbc:postgresql://" + host + ":" + port + "/" + database + "?sslmode=require";
+            String url = "jdbc:postgresql://" + host + ":" + port + "/" + database + "?sslmode=require&prepareThreshold=0";
             
             connection = DriverManager.getConnection(url, username, password);
             System.out.println("Koneksi ke database berhasil!");
