@@ -44,9 +44,14 @@ public class UserService {
         }
 
         // Password
-        if (user.getPassword().isEmpty()) {
-            salah.add("Password: wajib diisi.");
-        } else if (user.getPassword().length() < 8) {
+        if (user.getIdUser() == 0) {
+            if (user.getPassword().isEmpty()) {
+                salah.add("Password: wajib diisi.");
+            } else if (user.getPassword().length() < 8) {
+                salah.add("Password: minimal 8 karakter.");
+            }
+        } else if (!user.getPassword().isEmpty()
+                && user.getPassword().length() < 8) {
             salah.add("Password: minimal 8 karakter.");
         }
 

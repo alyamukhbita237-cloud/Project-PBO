@@ -1,13 +1,12 @@
 package repository;
 import config.DatabaseConnection;
-import model.User;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import model.User;
 
 public class UserRepository implements CrudRepository<User, Integer> {
     private static final String TABEL = "users";
@@ -85,13 +84,23 @@ public class UserRepository implements CrudRepository<User, Integer> {
     @Override
     public void update(User user) {
         String sql = "UPDATE " + TABEL
-                + " SET nama_user = ?, email = ?, password = ?,"
+                + " SET nama_user = ?, email = ?,"
+                + " password = CASE WHEN ? IS NULL OR ? = ''"
+                + " THEN password ELSE ? END,"
                 + " role = ?, no_hp = ?, alamat = ?"
                 + " WHERE id_user = ?";
+
         try (Connection conn = bukaKoneksi();
             PreparedStatement ps = conn.prepareStatement(sql)) {
-            isiParameter(ps, user);
-            ps.setInt(7, user.getIdUser());
+            ps.setString(1, user.getNamaUser());
+            ps.setString(2, user.getEmail());
+            ps.setString(3, user.getPassword());
+            ps.setString(4, user.getPassword());
+            ps.setString(5, user.getPassword());
+            ps.setString(6, user.getRole());
+            ps.setString(7, user.getNoHp());
+            ps.setString(8, user.getAlamat());
+            ps.setInt(9, user.getIdUser());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -122,7 +131,7 @@ public class UserRepository implements CrudRepository<User, Integer> {
         ps.setString(1, user.getNamaUser());
         ps.setString(2, user.getEmail());
         ps.setString(3, user.getPassword());
-        ps.setObject(4, user.getRole(), Types.OTHER);
+        ps.setString(4, user.getRole());
         ps.setString(5, user.getNoHp());
         ps.setString(6, user.getAlamat());
     }

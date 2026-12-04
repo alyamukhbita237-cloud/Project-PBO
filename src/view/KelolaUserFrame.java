@@ -215,7 +215,7 @@ public class KelolaUserFrame extends JFrame {
             txtIdUser.setText(String.valueOf(u.getIdUser()));
             txtNama.setText(u.getNamaUser());
             txtEmail.setText(u.getEmail());
-            txtPassword.setText(u.getPassword());
+            txtPassword.setText("");
             pilihRole(u.getRole());
             txtNoHp.setText(u.getNoHp());
             txtAlamat.setText(u.getAlamat());
@@ -244,7 +244,6 @@ public class KelolaUserFrame extends JFrame {
                 alamat.isEmpty() ? null : alamat);
 
         try {
-            userService.validasi(u);
             if (!konfirmasi(id == 0 ? "Simpan user baru?" : "Simpan perubahan data user?")) {
                 return;
             }
