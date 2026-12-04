@@ -1,4 +1,5 @@
 package view;
+
 import java.awt.*;
 import java.sql.SQLException;
 import java.util.List;
@@ -54,7 +55,7 @@ public class KelolaUserFrame extends JFrame {
         txtNama = new JTextField();
         txtEmail = new JTextField();
         txtPassword = new JPasswordField();
-        cmbRole = new JComboBox<>(new String[]{"Pelanggan", "Admin"});
+        cmbRole = new JComboBox<>(new String[] { "Pelanggan", "Admin" });
         txtNoHp = new JTextField();
         txtAlamat = new JTextField();
 
@@ -88,7 +89,7 @@ public class KelolaUserFrame extends JFrame {
         panelCari.add(txtCari, BorderLayout.CENTER);
         panelCari.add(btnCari, BorderLayout.EAST);
 
-        String[] kolom = {"ID", "No", "Nama User", "Email", "Role", "No. HP", "Alamat"};
+        String[] kolom = { "ID", "No", "Nama User", "Email", "Role", "No. HP", "Alamat" };
 
         model = new DefaultTableModel(kolom, 0) {
             @Override
@@ -101,8 +102,8 @@ public class KelolaUserFrame extends JFrame {
         tabelUser.moveColumn(1, 0);
         tabelUser.setRowHeight(28);
         tabelUser.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelUser.getColumnModel().getColumn(0).setPreferredWidth(40);  // No
-        tabelUser.getColumnModel().getColumn(1).setPreferredWidth(40);  // ID
+        tabelUser.getColumnModel().getColumn(0).setPreferredWidth(40); // No
+        tabelUser.getColumnModel().getColumn(1).setPreferredWidth(40); // ID
         tabelUser.getColumnModel().getColumn(3).setPreferredWidth(170); // Email
 
         JScrollPane scrollTabel = new JScrollPane(tabelUser);
@@ -172,7 +173,14 @@ public class KelolaUserFrame extends JFrame {
     private void warnaiTombol(JButton tombol, Color warna) {
         tombol.setBackground(warna);
         tombol.setForeground(Color.WHITE);
+
+        tombol.setOpaque(true);
+        tombol.setContentAreaFilled(true);
+        tombol.setBorderPainted(false);
         tombol.setFocusPainted(false);
+
+        tombol.setFont(new Font("Arial", Font.BOLD, 13));
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void tampilkanData() {
@@ -180,14 +188,14 @@ public class KelolaUserFrame extends JFrame {
             List<User> daftar = userService.cari(txtCari.getText());
             model.setRowCount(0);
             for (User u : daftar) {
-                model.addRow(new Object[]{
-                    u.getIdUser(),
-                    model.getRowCount() + 1,   
-                    u.getNamaUser(),
-                    u.getEmail(),
-                    u.getRole(),
-                    u.getNoHp(),
-                    u.getAlamat() == null ? "-" : u.getAlamat()
+                model.addRow(new Object[] {
+                        u.getIdUser(),
+                        model.getRowCount() + 1,
+                        u.getNamaUser(),
+                        u.getEmail(),
+                        u.getRole(),
+                        u.getNoHp(),
+                        u.getAlamat() == null ? "-" : u.getAlamat()
                 });
             }
             lblTotal.setText("Total User: " + model.getRowCount());
@@ -232,7 +240,8 @@ public class KelolaUserFrame extends JFrame {
         String alamat = txtAlamat.getText().trim();
 
         int id = txtIdUser.getText().isEmpty() ? 0 : Integer.parseInt(txtIdUser.getText());
-        User u = new User(id, nama, email, password, (String) cmbRole.getSelectedItem(), noHp, alamat.isEmpty() ? null : alamat);
+        User u = new User(id, nama, email, password, (String) cmbRole.getSelectedItem(), noHp,
+                alamat.isEmpty() ? null : alamat);
 
         try {
             userService.validasi(u);
@@ -258,7 +267,8 @@ public class KelolaUserFrame extends JFrame {
         String alasan;
 
         switch (kode) {
-            case "23505": alasan = "Ada data yang sama dengan data di database " + "(bisa ID atau kolom lain yang harus unik)";
+            case "23505":
+                alasan = "Ada data yang sama dengan data di database " + "(bisa ID atau kolom lain yang harus unik)";
                 break;
             case "23502":
                 alasan = "Ada kolom wajib di database yang masih kosong";
@@ -320,7 +330,8 @@ public class KelolaUserFrame extends JFrame {
     }
 
     private boolean konfirmasi(String pesan) {
-        return JOptionPane.showConfirmDialog(this, pesan, "Konfirmasi", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+        return JOptionPane.showConfirmDialog(this, pesan, "Konfirmasi",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
 
     private void peringatan(String pesan) {

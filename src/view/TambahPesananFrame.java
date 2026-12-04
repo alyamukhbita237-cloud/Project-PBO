@@ -407,7 +407,7 @@ public class TambahPesananFrame extends JFrame {
             "(id_user, jenis_pesanan, tgl_masuk, " +
             "alamat_antar_jemput, status_pesanan, " +
             "waktu_update_status, total_harga) " +
-            "VALUES (?, ?, CURRENT_DATE, ?, 'menunggu', " +
+            "VALUES (?, ?, CURRENT_DATE, ?, 'Menunggu', " +
             "CURRENT_TIMESTAMP, ?) " +
             "RETURNING id_pesanan";
 

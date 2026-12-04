@@ -1,8 +1,8 @@
 import javax.swing.SwingUtilities;
-import view.KelolaUserFrame;
+import view.HomeView;
 
 public class App {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new KelolaUserFrame().setVisible(true));
+        SwingUtilities.invokeLater(() -> new HomeView().setVisible(true));
     }
 }
