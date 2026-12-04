@@ -1,6 +1,4 @@
-
 # Project PBO
-
 Project aplikasi berbasis Java menggunakan PostgreSQL
 (Supabase) sebagai database.
 
@@ -26,9 +24,7 @@ Project aplikasi berbasis Java menggunakan PostgreSQL
 5. Isi konfigurasi database Supabase.
 
 ## Konfigurasi Database
-
 Buat file config.properties dengan format:
-
 db.host=HOST_SUPABASE
 db.port=PORT_SUPABASE
 db.name=postgres
@@ -36,11 +32,7 @@ db.username=USERNAME_SUPABASE
 db.password=PASSWORD_SUPABASE
 
 ## Menjalankan Aplikasi
-
 Compile:
-
 javac -cp "lib/*" -d out src/config/DatabaseConnection.java src/App.java
-
 Run:
-
 java -cp "out:lib/*" App
