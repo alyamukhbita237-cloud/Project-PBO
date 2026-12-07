@@ -6,10 +6,11 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import model.User;
+import repository.UserConnectRepository;
 import service.UserService;
 
 public class KelolaUserFrame extends JFrame {
-    private final UserService userService = new UserService();
+    private final UserService userService = new UserService(new UserConnectRepository());
     private JTextField txtIdUser;
     private JTextField txtNama;
     private JTextField txtEmail;
