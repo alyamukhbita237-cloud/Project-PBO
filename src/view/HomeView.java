@@ -88,7 +88,7 @@ public class HomeView extends JFrame {
                 "02",
                 "PESANAN",
                 "Kelola data pesanan pelanggan",
-                () -> bukaFrame(new TambahPesananFrame()));
+                () -> bukaFrame(new KelolaPesananFrame()));
 
         JPanel cardLayanan = buatCard(
                 "03",

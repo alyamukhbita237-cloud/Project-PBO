@@ -1,70 +1,60 @@
 
 package view;
 
-import config.DatabaseConnection;
+import model.User;
+import model.Layanan;
+import model.Pesanan;
+import model.DetailPesanan;
+
+import repository.PesananConnectRepository;
+import service.PesananService;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Types;
 import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 public class TambahPesananFrame extends JFrame {
 
-    private JComboBox<PelangganItem> cmbPelanggan;
+    // Service
+    private final PesananService service;
+
+    // Komponen form
+    private JComboBox<User> cmbPelanggan;
     private JComboBox<String> cmbJenisPesanan;
-    private JComboBox<LayananItem> cmbLayanan;
+    private JComboBox<Layanan> cmbLayanan;
 
     private JTextField txtAlamat;
     private JSpinner spnJumlah;
 
+    // Tabel detail
     private JTable tabelDetail;
     private DefaultTableModel model;
 
+    // Total
     private JLabel lblTotal;
 
-    // Data pelanggan dari database
-    private static class PelangganItem {
-        int id;
-        String nama;
+    // Menyimpan detail pesanan sementara
+    private final List<DetailPesanan> daftarDetail = new ArrayList<>();
 
-        PelangganItem(int id, String nama) {
-            this.id = id;
-            this.nama = nama;
-        }
-
-        @Override
-        public String toString() {
-            return nama;
-        }
-    }
-
-    // Data layanan dari database
-    private static class LayananItem {
-        int id;
-        String nama;
-        BigDecimal harga;
-
-        LayananItem(int id, String nama, BigDecimal harga) {
-            this.id = id;
-            this.nama = nama;
-            this.harga = harga;
-        }
-
-        @Override
-        public String toString() {
-            return nama + " - Rp" + harga.toPlainString();
-        }
-    }
+    // Format rupiah
+    private final NumberFormat formatRupiah =
+            NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
 
     public TambahPesananFrame() {
 
+        // Membuat service dengan repository JDBC
+        service = new PesananService(new PesananConnectRepository());
+
         setTitle("SI-MALA | Tambah Pesanan");
-        setSize(850, 650);
+        setSize(1000, 750);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -72,51 +62,55 @@ public class TambahPesananFrame extends JFrame {
         JPanel panelUtama = new JPanel(new BorderLayout(15, 15));
         panelUtama.setBackground(new Color(243, 247, 250));
         panelUtama.setBorder(
-            BorderFactory.createEmptyBorder(20, 25, 20, 25)
+                BorderFactory.createEmptyBorder(20, 25, 20, 25)
         );
 
-        // Judul
+        // =========================
+        // JUDUL
+        // =========================
+
         JLabel lblJudul = new JLabel("Tambah Pesanan");
-        lblJudul.setFont(new Font("Arial", Font.BOLD, 24));
+        lblJudul.setFont(new Font("Arial", Font.BOLD, 28));
         lblJudul.setForeground(new Color(0, 83, 116));
 
         JLabel lblSubjudul = new JLabel(
-            "Masukkan data pesanan laundry"
+                "Masukkan data pesanan laundry"
         );
 
         JPanel panelJudul = new JPanel(
-            new GridLayout(2, 1, 0, 5)
+                new GridLayout(2, 1, 0, 5)
         );
+
         panelJudul.setOpaque(false);
         panelJudul.add(lblJudul);
         panelJudul.add(lblSubjudul);
 
         panelUtama.add(panelJudul, BorderLayout.NORTH);
 
-        // Form
+        // =========================
+        // FORM
+        // =========================
+
         JPanel panelForm = new JPanel(
-            new GridLayout(0, 2, 15, 12)
+                new GridLayout(0, 2, 15, 12)
         );
+
         panelForm.setBackground(Color.WHITE);
         panelForm.setBorder(
-            BorderFactory.createEmptyBorder(20, 20, 20, 20)
+                BorderFactory.createEmptyBorder(20, 20, 20, 20)
         );
 
         cmbPelanggan = new JComboBox<>();
-
         cmbJenisPesanan = new JComboBox<>(
-            new String[]{
-                "Walk-in",
-                "Antar-Jemput"
-            }
+                new String[]{"Walk-in", "Antar-Jemput"}
         );
-
-        txtAlamat = new JTextField();
 
         cmbLayanan = new JComboBox<>();
 
+        txtAlamat = new JTextField();
+
         spnJumlah = new JSpinner(
-            new SpinnerNumberModel(1, 1, 100, 1)
+                new SpinnerNumberModel(1, 1, 100, 1)
         );
 
         panelForm.add(new JLabel("Pelanggan"));
@@ -131,28 +125,29 @@ public class TambahPesananFrame extends JFrame {
         panelForm.add(new JLabel("Layanan"));
         panelForm.add(cmbLayanan);
 
-        panelForm.add(new JLabel("Jumlah / Berat (kg)"));
+        panelForm.add(new JLabel("Jumlah / Berat"));
         panelForm.add(spnJumlah);
 
         // Tombol tambah layanan
         JButton btnTambah = new JButton("Tambah Pesanan");
-        btnTambah.setBackground(new Color(0, 83, 116));
-        btnTambah.setForeground(Color.BLACK);
-        btnTambah.setFocusPainted(false);
+        warnaiTombol(btnTambah, new Color(0, 83, 116));
 
         panelForm.add(new JLabel(""));
         panelForm.add(btnTambah);
 
-        // Tabel detail pesanan
+        // =========================
+        // TABEL DETAIL PESANAN
+        // =========================
+
         String[] kolom = {
-            "ID Layanan",
-            "Layanan",
-            "Jumlah (kg)",
-            "Harga",
-            "Subtotal"
+                "Layanan",
+                "Jumlah",
+                "Harga",
+                "Subtotal"
         };
 
         model = new DefaultTableModel(kolom, 0) {
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -160,49 +155,45 @@ public class TambahPesananFrame extends JFrame {
         };
 
         tabelDetail = new JTable(model);
-        tabelDetail.setRowHeight(28);
-
-        // Sembunyikan kolom ID layanan
-        tabelDetail.getColumnModel().getColumn(0)
-            .setMinWidth(0);
-        tabelDetail.getColumnModel().getColumn(0)
-            .setMaxWidth(0);
-        tabelDetail.getColumnModel().getColumn(0)
-            .setWidth(0);
+        tabelDetail.setRowHeight(30);
 
         JScrollPane scrollTabel = new JScrollPane(tabelDetail);
 
-        // Panel tengah
-        JPanel panelTengah = new JPanel(
-            new BorderLayout(0, 15)
-        );
-        panelTengah.setOpaque(false);
+        // =========================
+        // PANEL TENGAH
+        // =========================
 
+        JPanel panelTengah = new JPanel(
+                new BorderLayout(0, 15)
+        );
+
+        panelTengah.setOpaque(false);
         panelTengah.add(panelForm, BorderLayout.NORTH);
         panelTengah.add(scrollTabel, BorderLayout.CENTER);
 
         panelUtama.add(panelTengah, BorderLayout.CENTER);
 
-        // Panel bawah
+        // =========================
+        // PANEL BAWAH
+        // =========================
+
         JPanel panelBawah = new JPanel(new BorderLayout());
         panelBawah.setOpaque(false);
 
         lblTotal = new JLabel("Total: Rp0");
-        lblTotal.setFont(new Font("Arial", Font.BOLD, 20));
+        lblTotal.setFont(new Font("Arial", Font.BOLD, 22));
         lblTotal.setForeground(new Color(0, 83, 116));
 
         JButton btnBatal = new JButton("Batal");
         JButton btnSimpan = new JButton("Tambahkan Metode Pembayaran");
 
-        btnSimpan.setBackground(new Color(0, 83, 116));
-        btnSimpan.setForeground(Color.BLACK);
-        btnSimpan.setFocusPainted(false);
+        warnaiTombol(btnSimpan, new Color(0, 83, 116));
 
         JPanel panelTombol = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT)
+                new FlowLayout(FlowLayout.RIGHT)
         );
-        panelTombol.setOpaque(false);
 
+        panelTombol.setOpaque(false);
         panelTombol.add(btnBatal);
         panelTombol.add(btnSimpan);
 
@@ -213,25 +204,29 @@ public class TambahPesananFrame extends JFrame {
 
         add(panelUtama);
 
-        // Ambil data dari database
+        // =========================
+        // LOAD DATA
+        // =========================
+
         loadPelanggan();
         loadLayanan();
 
-        // Event tombol tambah layanan
+        // =========================
+        // EVENT
+        // =========================
+
         btnTambah.addActionListener(e -> tambahLayanan());
 
-        // Event tombol batal
         btnBatal.addActionListener(e -> dispose());
 
-        // Event tombol simpan
         btnSimpan.addActionListener(e -> simpanPesanan());
 
-        // Alamat hanya diperlukan untuk antar-jemput
         cmbJenisPesanan.addActionListener(e -> {
+
             boolean antarJemput =
-                "Antar-Jemput".equals(
-                    cmbJenisPesanan.getSelectedItem()
-                );
+                    "Antar-Jemput".equals(
+                            cmbJenisPesanan.getSelectedItem()
+                    );
 
             txtAlamat.setEnabled(antarJemput);
 
@@ -243,308 +238,247 @@ public class TambahPesananFrame extends JFrame {
         txtAlamat.setEnabled(false);
     }
 
-    // Mengambil pelanggan dari tabel users
+    // =========================
+    // WARNA TOMBOL
+    // =========================
+
+    private void warnaiTombol(JButton tombol, Color warna) {
+
+        tombol.setBackground(warna);
+        tombol.setForeground(Color.WHITE);
+        tombol.setOpaque(true);
+        tombol.setContentAreaFilled(true);
+        tombol.setBorderPainted(false);
+        tombol.setFocusPainted(false);
+    }
+
+    // =========================
+    // LOAD PELANGGAN
+    // =========================
+
     private void loadPelanggan() {
 
-        String sql = "SELECT id_user, nama_user FROM users WHERE role = 'pelanggan' ORDER BY nama_user";
-
-        try (
-            Connection conn = DatabaseConnection.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery()
-        ) {
+        try {
 
             cmbPelanggan.removeAllItems();
 
-            while (rs.next()) {
-                cmbPelanggan.addItem(
-                    new PelangganItem(
-                        rs.getInt("id_user"),
-                        rs.getString("nama_user")
-                    )
+            List<User> daftarPelanggan =
+                    service.getAllPelanggan();
+
+            for (User pelanggan : daftarPelanggan) {
+                cmbPelanggan.addItem(pelanggan);
+            }
+
+            if (daftarPelanggan.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Belum ada data pelanggan."
                 );
             }
 
         } catch (SQLException e) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Gagal mengambil data pelanggan:\n"
-                + e.getMessage()
+                    this,
+                    "Gagal mengambil data pelanggan:\n" + e.getMessage(),
+                    "Kesalahan",
+                    JOptionPane.ERROR_MESSAGE
             );
         }
     }
 
-    // Mengambil layanan dari tabel layanan
+    // =========================
+    // LOAD LAYANAN
+    // =========================
+
     private void loadLayanan() {
 
-        String sql =
-            "SELECT id_layanan, jenis_layanan, " +
-            "harga_per_layanan " +
-            "FROM layanan " +
-            "ORDER BY id_layanan";
-
-        try (
-            Connection conn = DatabaseConnection.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery()
-        ) {
+        try {
 
             cmbLayanan.removeAllItems();
 
-            while (rs.next()) {
-                cmbLayanan.addItem(
-                    new LayananItem(
-                        rs.getInt("id_layanan"),
-                        rs.getString("jenis_layanan"),
-                        rs.getBigDecimal("harga_per_layanan")
-                    )
-                );
+            List<Layanan> daftarLayanan =
+                    service.getAllLayanan();
+
+            for (Layanan layanan : daftarLayanan) {
+                cmbLayanan.addItem(layanan);
             }
 
         } catch (SQLException e) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Gagal mengambil data layanan:\n"
-                + e.getMessage()
+                    this,
+                    "Gagal mengambil data layanan:\n" + e.getMessage(),
+                    "Kesalahan",
+                    JOptionPane.ERROR_MESSAGE
             );
         }
     }
 
-    // Menambahkan layanan ke tabel detail sementara
+    // =========================
+    // TAMBAH LAYANAN
+    // =========================
+
     private void tambahLayanan() {
 
-        LayananItem layanan =
-            (LayananItem) cmbLayanan.getSelectedItem();
+        Layanan layanan =
+                (Layanan) cmbLayanan.getSelectedItem();
 
         if (layanan == null) {
+
             JOptionPane.showMessageDialog(
-                this,
-                "Pilih layanan terlebih dahulu!"
+                    this,
+                    "Pilih layanan terlebih dahulu!"
             );
+
             return;
         }
 
         int jumlah = (int) spnJumlah.getValue();
 
-        BigDecimal subtotal = layanan.harga.multiply(
-            BigDecimal.valueOf(jumlah)
+        BigDecimal jumlahDecimal =
+                BigDecimal.valueOf(jumlah);
+
+        BigDecimal subtotal =
+                layanan.getHargaPerLayanan().multiply(jumlahDecimal);
+
+        // Membuat objek detail pesanan
+        DetailPesanan detail = new DetailPesanan(
+                0,
+                layanan,
+                jumlahDecimal,
+                subtotal
         );
 
+        daftarDetail.add(detail);
+
+        // Menampilkan ke tabel
         model.addRow(new Object[]{
-            layanan.id,
-            layanan.nama,
-            jumlah,
-            layanan.harga,
-            subtotal
+                layanan.getJenisLayanan(),
+                jumlah,
+                formatRupiah.format(layanan.getHargaPerLayanan()),
+                formatRupiah.format(subtotal)
         });
 
         hitungTotal();
     }
 
-    // Menghitung total seluruh layanan
+    // =========================
+    // HITUNG TOTAL
+    // =========================
+
     private BigDecimal hitungTotal() {
 
         BigDecimal total = BigDecimal.ZERO;
 
-        for (int i = 0; i < model.getRowCount(); i++) {
+        for (DetailPesanan detail : daftarDetail) {
 
-            BigDecimal subtotal =
-                (BigDecimal) model.getValueAt(i, 4);
-
-            total = total.add(subtotal);
+            total = total.add(detail.getSubtotal());
         }
 
         lblTotal.setText(
-            "Total: Rp" + total.toPlainString()
+                "Total: " + formatRupiah.format(total)
         );
 
         return total;
     }
 
-    // Menyimpan pesanan dan detail pesanan
+    // =========================
+    // SIMPAN PESANAN
+    // =========================
+
     private void simpanPesanan() {
 
-        PelangganItem pelanggan =
-            (PelangganItem) cmbPelanggan.getSelectedItem();
+        User pelanggan =
+                (User) cmbPelanggan.getSelectedItem();
 
         if (pelanggan == null) {
+
             JOptionPane.showMessageDialog(
-                this,
-                "Pilih pelanggan terlebih dahulu!"
+                    this,
+                    "Pilih pelanggan terlebih dahulu!"
             );
+
             return;
         }
 
-        if (model.getRowCount() == 0) {
+        if (daftarDetail.isEmpty()) {
+
             JOptionPane.showMessageDialog(
-                this,
-                "Tambahkan layanan terlebih dahulu!"
+                    this,
+                    "Tambahkan minimal satu layanan!"
             );
+
             return;
         }
 
         String jenisPesanan =
-            cmbJenisPesanan.getSelectedItem().toString();
+                (String) cmbJenisPesanan.getSelectedItem();
 
         String alamat = txtAlamat.getText().trim();
 
-        if (jenisPesanan.equals("Antar-Jemput")
+        if ("Antar-Jemput".equals(jenisPesanan)
                 && alamat.isEmpty()) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Masukkan alamat antar-jemput!"
+                    this,
+                    "Masukkan alamat antar-jemput!"
             );
+
             return;
         }
 
-        BigDecimal totalHarga = hitungTotal();
+        // Membuat objek pesanan
+        Pesanan pesanan = new Pesanan();
 
-        String sqlPesanan =
-            "INSERT INTO pesanan " +
-            "(id_user, jenis_pesanan, tgl_masuk, " +
-            "alamat_antar_jemput, status_pesanan, " +
-            "waktu_update_status, total_harga) " +
-            "VALUES (?, ?, CURRENT_DATE, ?, 'Menunggu', " +
-            "CURRENT_TIMESTAMP, ?) " +
-            "RETURNING id_pesanan";
+        pesanan.setPelanggan(pelanggan);
+        pesanan.setJenisPesanan(jenisPesanan);
+        pesanan.setTglMasuk(
+                Date.valueOf(LocalDate.now())
+        );
 
-        String sqlDetail =
-            "INSERT INTO detail_pesanan " +
-            "(id_pesanan, id_layanan, jumlah, subtotal) " +
-            "VALUES (?, ?, ?, ?)";
+        pesanan.setAlamatAntarJemput(
+                "Antar-Jemput".equals(jenisPesanan)
+                        ? alamat
+                        : null
+        );
 
-        Connection conn = null;
+        pesanan.setStatusPesanan("Menunggu");
+        pesanan.setDetailPesanan(
+                new ArrayList<>(daftarDetail)
+        );
+
+        pesanan.setTotalHarga(hitungTotal());
 
         try {
 
-            conn = DatabaseConnection.getConnection();
-
-            if (conn == null) {
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Koneksi database gagal!"
-                );
-                return;
-            }
-
-            conn.setAutoCommit(false);
-
-            int idPesanan;
-
-            // Simpan data pesanan
-            try (
-                PreparedStatement psPesanan =
-                    conn.prepareStatement(sqlPesanan)
-            ) {
-
-                psPesanan.setInt(1, pelanggan.id);
-                psPesanan.setString(2, jenisPesanan);
-
-                if (jenisPesanan.equals("Antar-Jemput")) {
-                    psPesanan.setString(3, alamat);
-                } else {
-                    psPesanan.setNull(3, Types.VARCHAR);
-                }
-
-                psPesanan.setBigDecimal(4, totalHarga);
-
-                try (ResultSet rs = psPesanan.executeQuery()) {
-
-                    if (!rs.next()) {
-                        throw new SQLException(
-                            "ID pesanan gagal didapatkan!"
-                        );
-                    }
-
-                    idPesanan = rs.getInt("id_pesanan");
-                }
-            }
-
-            // Simpan detail pesanan
-            try (
-                PreparedStatement psDetail =
-                    conn.prepareStatement(sqlDetail)
-            ) {
-
-                for (int i = 0; i < model.getRowCount(); i++) {
-
-                    int idLayanan =
-                        (int) model.getValueAt(i, 0);
-
-                    int jumlah =
-                        (int) model.getValueAt(i, 2);
-
-                    BigDecimal subtotal =
-                        (BigDecimal) model.getValueAt(i, 4);
-
-                    psDetail.setInt(1, idPesanan);
-                    psDetail.setInt(2, idLayanan);
-                    psDetail.setInt(3, jumlah);
-                    psDetail.setBigDecimal(4, subtotal);
-
-                    psDetail.addBatch();
-                }
-
-                psDetail.executeBatch();
-            }
-
-            // Simpan semua perubahan
-            conn.commit();
+            // View hanya memanggil service.
+            // Validasi, hitung ulang, dan penyimpanan dilakukan di layer berikutnya.
+            int idPesanan = service.simpanPesanan(pesanan);
 
             JOptionPane.showMessageDialog(
-                this,
-                "Pesanan berhasil disimpan!\n"
-                + "ID Pesanan: " + idPesanan
+                    this,
+                    "Pesanan berhasil disimpan!\n"
+                    + "ID Pesanan: " + idPesanan
             );
 
-            // Buka halaman pembayaran
             new PembayaranFrame(
-                idPesanan,
-                pelanggan.nama,
-                jenisPesanan,
-                totalHarga
+                    idPesanan,
+                    pelanggan.getNamaUser(),
+                    jenisPesanan,
+                    pesanan.getTotalHarga()
             ).setVisible(true);
 
             dispose();
 
-        } catch (SQLException e) {
-
-            try {
-                if (conn != null) {
-                    conn.rollback();
-                }
-            } catch (SQLException rollbackError) {
-                rollbackError.printStackTrace();
-            }
+        } catch (SQLException | IllegalArgumentException e) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Gagal menyimpan pesanan:\n"
-                + e.getMessage()
+                    this,
+                    "Gagal menyimpan pesanan:\n" + e.getMessage(),
+                    "Kesalahan",
+                    JOptionPane.ERROR_MESSAGE
             );
-
-            e.printStackTrace();
-
-        } finally {
-
-            try {
-                if (conn != null) {
-                    conn.setAutoCommit(true);
-                    conn.close();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
         }
-    }
-
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> {
-            new TambahPesananFrame().setVisible(true);
-        });
     }
 }

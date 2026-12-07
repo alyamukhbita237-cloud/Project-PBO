@@ -2,8 +2,6 @@
 package model;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
-import java.util.Locale;
 
 public class Layanan {
     private int idLayanan;
@@ -55,9 +53,8 @@ public class Layanan {
         this.satuan = satuan;
     }
 
-    // @Override 
-    // public String totString() {
-    //     NumberFormat formatRupiah = NumberFormat.getInstance(new Locale("id", "ID"));
-    //     return jenisLayanan + " - Rp" + formatRupiah.format(hargaPerLayanan) + "/" + satuan;
-    // }
+    @Override
+    public String toString() {
+        return jenisLayanan + " - Rp" + hargaPerLayanan.toPlainString();
+    }
 }

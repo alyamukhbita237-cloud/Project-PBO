@@ -46,4 +46,9 @@ public class User {
     public String getAlamat() {
         return alamat;
     }
+
+    @Override
+    public String toString() {
+        return namaUser;
+    }
 }
