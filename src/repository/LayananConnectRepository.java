@@ -15,6 +15,40 @@ public class LayananConnectRepository implements LayananRepository {
     }
 
     @Override
+    public Layanan findById(Integer idLayanan) throws SQLException {
+        String sql = """
+            SELECT id_layanan,
+                jenis_layanan,
+                harga_per_layanan,
+                estimasi_hari,
+                satuan
+            FROM layanan
+            WHERE id_layanan = ?
+        """;
+
+        try (
+            Connection conn = DatabaseConnection.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)
+        ) {
+            ps.setInt(1, idLayanan);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new Layanan(
+                        rs.getInt("id_layanan"),
+                        rs.getString("jenis_layanan"),
+                        rs.getBigDecimal("harga_per_layanan"),
+                        rs.getInt("estimasi_hari"),
+                        rs.getString("satuan")
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+
+    @Override
     public List<Layanan> search(String keyword) throws SQLException {
         List<Layanan> daftar = new ArrayList<>();
         String sql = """
@@ -101,7 +135,7 @@ public class LayananConnectRepository implements LayananRepository {
     }
 
     @Override
-    public boolean delete(int idLayanan) throws SQLException {
+    public boolean delete(Integer idLayanan) throws SQLException {
         String sql = """
             DELETE FROM layanan
             WHERE id_layanan = ?

@@ -72,21 +72,21 @@ public class UserConnectRepository implements UserRepository {
     }
 
     @Override
-    public void save(User user) {
+    public boolean save(User user) {
         String sql = "INSERT INTO " + TABEL
                 + " (nama_user, email, password, role, no_hp, alamat)"
                 + " VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = bukaKoneksi();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
             isiParameter(ps, user);
-            ps.executeUpdate();
+            return ps.executeUpdate()>0;
         } catch (SQLException e) {
             throw new RuntimeException(e.getMessage(), e);
         }
     }
 
     @Override
-    public void update(User user) {
+    public boolean update(User user) {
         String sql = "UPDATE " + TABEL
                 + " SET nama_user = ?, email = ?,"
                 + " password = CASE WHEN ? IS NULL OR ? = ''"
@@ -105,19 +105,19 @@ public class UserConnectRepository implements UserRepository {
             ps.setString(7, user.getNoHp());
             ps.setString(8, user.getAlamat());
             ps.setInt(9, user.getIdUser());
-            ps.executeUpdate();
+            return ps.executeUpdate()>0;
         } catch (SQLException e) {
             throw new RuntimeException(e.getMessage(), e);
         }
     }
 
     @Override
-    public void delete(Integer idUser) {
+    public boolean delete(Integer idUser) {
         String sql = "DELETE FROM " + TABEL + " WHERE id_user = ?";
         try (Connection conn = bukaKoneksi();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idUser);
-            ps.executeUpdate();
+            return ps.executeUpdate()>0;
         } catch (SQLException e) {
             throw new RuntimeException(e.getMessage(), e);
         }

@@ -9,13 +9,10 @@ import model.PesananListItem;
 import model.User;
 import model.Layanan;
 
-public interface PesananRepository extends CrudRepository<Pesanan, Integer> {
+public interface PesananRepository {
 
     List<User> findAllPelanggan() throws SQLException;
-
     List<Layanan> findAllLayanan() throws SQLException;
-
     List<PesananListItem> findAllPesanan(String keyword) throws SQLException;
-
     int simpan(Pesanan pesanan) throws SQLException;
 }

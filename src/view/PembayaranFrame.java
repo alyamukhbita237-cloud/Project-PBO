@@ -179,8 +179,6 @@ public class PembayaranFrame extends JFrame {
                 "Data pembayaran siap diproses!\n"
                 + "ID Pesanan: " + idPesanan
                 + "\nMetode: " + metodePembayaran
-                + "\n\nPenyimpanan pembayaran ke database "
-                + "dilanjutkan melalui modul pembayaran."
             );
 
             dispose();

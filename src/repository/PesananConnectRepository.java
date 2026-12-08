@@ -160,33 +160,4 @@ public class PesananConnectRepository implements PesananRepository {
             }
         }
     }
-
-    @Override
-    public void save(Pesanan data) {
-        try {
-            simpan(data);
-        } catch (SQLException e) {
-            throw new RuntimeException("Gagal menyimpan pesanan.", e);
-        }
-    }
-
-    @Override
-    public List<Pesanan> findAll() {
-        throw new UnsupportedOperationException("Gunakan findAllPesanan() untuk daftar pesanan.");
-    }
-
-    @Override
-    public Pesanan findById(Integer id) {
-        throw new UnsupportedOperationException("Fitur detail pesanan belum dibuat.");
-    }
-
-    @Override
-    public void update(Pesanan data) {
-        throw new UnsupportedOperationException("Fitur update pesanan belum dibuat.");
-    }
-
-    @Override
-    public void delete(Integer id) {
-        throw new UnsupportedOperationException("Fitur hapus pesanan belum dibuat.");
-    }
 }

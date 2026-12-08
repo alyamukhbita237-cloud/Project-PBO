@@ -1,3 +1,4 @@
+
 package view;
 
 import model.Layanan;
@@ -19,8 +20,11 @@ public class TambahLayananFrame extends JFrame {
 
     private final LayananService layananService;
     private final Runnable refreshTabel;
+
     private final Color WARNA_BACKGROUND = new Color(243, 247, 250);
     private final Color WARNA_BIRU = new Color(0, 83, 116);
+    private final Color WARNA_ABU = new Color(120, 120, 120);
+
     private final Font FONT_LABEL = new Font("Arial", Font.PLAIN, 16);
     private final Font FONT_INPUT = new Font("Arial", Font.PLAIN, 15);
 
@@ -29,7 +33,10 @@ public class TambahLayananFrame extends JFrame {
     }
 
     public TambahLayananFrame(Runnable refreshTabel) {
-        this.layananService = new LayananService(new LayananConnectRepository());
+        this.layananService = new LayananService(
+                new LayananConnectRepository()
+        );
+
         this.refreshTabel = refreshTabel;
 
         setTitle("SI-MALA | Tambah Layanan");
@@ -41,16 +48,23 @@ public class TambahLayananFrame extends JFrame {
         // Panel utama
         JPanel panelUtama = new JPanel(new BorderLayout(0, 25));
         panelUtama.setBackground(WARNA_BACKGROUND);
-        panelUtama.setBorder(BorderFactory.createEmptyBorder(30, 25, 25, 25));
+        panelUtama.setBorder(
+                BorderFactory.createEmptyBorder(30, 25, 25, 25)
+        );
 
         // Judul
         JLabel lblJudul = new JLabel("Tambah Layanan");
         lblJudul.setFont(new Font("Arial", Font.BOLD, 30));
         lblJudul.setForeground(WARNA_BIRU);
 
-        JLabel lblSubjudul = new JLabel("Masukkan data layanan laundry");
+        JLabel lblSubjudul = new JLabel(
+                "Masukkan data layanan laundry"
+        );
         lblSubjudul.setFont(new Font("Arial", Font.PLAIN, 17));
-        JPanel panelJudul = new JPanel(new GridLayout(2, 1, 0, 8));
+
+        JPanel panelJudul = new JPanel(
+                new GridLayout(2, 1, 0, 8)
+        );
         panelJudul.setOpaque(false);
         panelJudul.add(lblJudul);
         panelJudul.add(lblSubjudul);
@@ -60,7 +74,9 @@ public class TambahLayananFrame extends JFrame {
         // Form
         JPanel panelForm = new JPanel(new GridBagLayout());
         panelForm.setBackground(Color.WHITE);
-        panelForm.setBorder(BorderFactory.createEmptyBorder(35, 30, 35, 30));
+        panelForm.setBorder(
+                BorderFactory.createEmptyBorder(35, 30, 35, 30)
+        );
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(15, 5, 15, 5);
@@ -71,7 +87,9 @@ public class TambahLayananFrame extends JFrame {
         txtHarga = new JTextField();
         txtEstimasi = new JTextField();
 
-        cmbSatuan = new JComboBox<>(new String[]{"kg", "pcs"});
+        cmbSatuan = new JComboBox<>(
+                new String[]{"kg", "pcs"}
+        );
 
         aturInput(txtJenisLayanan);
         aturInput(txtHarga);
@@ -110,25 +128,25 @@ public class TambahLayananFrame extends JFrame {
 
         panelBawah.add(lblPesan, BorderLayout.WEST);
 
+        // Tombol
         JButton btnBatal = new JButton("Batal");
         JButton btnSimpan = new JButton("Simpan Layanan");
 
-        aturTombol(btnBatal);
+        warnaiTombol(btnBatal, WARNA_ABU);
+        warnaiTombol(btnSimpan, WARNA_BIRU);
 
         btnBatal.setPreferredSize(new Dimension(110, 40));
 
         btnSimpan.setPreferredSize(new Dimension(170, 40));
-        btnSimpan.setFont(new Font("Arial", Font.BOLD, 14));
-        btnSimpan.setBackground(WARNA_BIRU);
-        btnSimpan.setForeground(Color.WHITE);
-        btnSimpan.setFocusPainted(false);
-        btnSimpan.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+        JPanel panelTombol = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 15, 0)
+        );
 
         panelTombol.setOpaque(false);
         panelTombol.add(btnBatal);
         panelTombol.add(btnSimpan);
+
         panelBawah.add(panelTombol, BorderLayout.EAST);
 
         panelUtama.add(panelBawah, BorderLayout.SOUTH);
@@ -140,6 +158,19 @@ public class TambahLayananFrame extends JFrame {
         btnSimpan.addActionListener(e -> simpanLayanan());
     }
 
+    // Mengatur warna tombol
+    private void warnaiTombol(JButton tombol, Color warna) {
+        tombol.setFont(new Font("Arial", Font.BOLD, 14));
+        tombol.setBackground(warna);
+        tombol.setForeground(Color.WHITE);
+        tombol.setOpaque(true);
+        tombol.setContentAreaFilled(true);
+        tombol.setBorderPainted(false);
+        tombol.setFocusPainted(false);
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    }
+
+    // Menambahkan baris pada form
     private void tambahBarisForm(
             JPanel panel,
             GridBagConstraints gbc,
@@ -163,17 +194,15 @@ public class TambahLayananFrame extends JFrame {
         panel.add(komponen, gbc);
     }
 
+    // Mengatur input
     private void aturInput(JComponent komponen) {
         komponen.setFont(FONT_INPUT);
-        komponen.setPreferredSize(new Dimension(350, 40));
+        komponen.setPreferredSize(
+                new Dimension(350, 40)
+        );
     }
 
-    private void aturTombol(JButton tombol) {
-        tombol.setFont(new Font("Arial", Font.BOLD, 14));
-        tombol.setFocusPainted(false);
-        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    }
-
+    // Menyimpan layanan
     private void simpanLayanan() {
         String jenisLayanan = txtJenisLayanan.getText().trim();
         String hargaText = txtHarga.getText().trim();
@@ -181,8 +210,13 @@ public class TambahLayananFrame extends JFrame {
         String satuan = cmbSatuan.getSelectedItem().toString();
 
         try {
-            if (jenisLayanan.isEmpty() || hargaText.isEmpty() || estimasiText.isEmpty()) {
-                throw new IllegalArgumentException("Semua data harus diisi!");
+            if (jenisLayanan.isEmpty()
+                    || hargaText.isEmpty()
+                    || estimasiText.isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "Semua data harus diisi!"
+                );
             }
 
             BigDecimal harga;
@@ -190,7 +224,9 @@ public class TambahLayananFrame extends JFrame {
             try {
                 harga = new BigDecimal(hargaText);
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Harga harus berupa angka!");
+                throw new IllegalArgumentException(
+                        "Harga harus berupa angka!"
+                );
             }
 
             int estimasi;
@@ -198,7 +234,9 @@ public class TambahLayananFrame extends JFrame {
             try {
                 estimasi = Integer.parseInt(estimasiText);
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Estimasi hari harus berupa angka bulat!");
+                throw new IllegalArgumentException(
+                        "Estimasi hari harus berupa angka bulat!"
+                );
             }
 
             Layanan layanan = new Layanan(
@@ -213,7 +251,9 @@ public class TambahLayananFrame extends JFrame {
 
             if (berhasil) {
                 lblPesan.setForeground(new Color(0, 128, 0));
-                lblPesan.setText("Layanan berhasil ditambahkan!");
+                lblPesan.setText(
+                        "Layanan berhasil ditambahkan!"
+                );
 
                 if (refreshTabel != null) {
                     refreshTabel.run();
@@ -224,7 +264,9 @@ public class TambahLayananFrame extends JFrame {
 
             } else {
                 lblPesan.setForeground(Color.RED);
-                lblPesan.setText("Gagal menambahkan layanan!");
+                lblPesan.setText(
+                        "Gagal menambahkan layanan!"
+                );
             }
 
         } catch (IllegalArgumentException e) {
@@ -233,22 +275,19 @@ public class TambahLayananFrame extends JFrame {
 
         } catch (SQLException e) {
             lblPesan.setForeground(Color.RED);
-            lblPesan.setText("Gagal menyimpan: " + e.getMessage());
+            lblPesan.setText(
+                    "Gagal menyimpan: " + e.getMessage()
+            );
 
             e.printStackTrace();
         }
     }
 
+    // Mengosongkan form
     private void kosongkanForm() {
         txtJenisLayanan.setText("");
         txtHarga.setText("");
         txtEstimasi.setText("");
         cmbSatuan.setSelectedIndex(0);
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            new TambahLayananFrame().setVisible(true);
-        });
     }
 }
