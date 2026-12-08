@@ -49,7 +49,6 @@ public class TambahPesananFrame extends JFrame {
             NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
 
     public TambahPesananFrame() {
-
         // Membuat service dengan repository JDBC
         service = new PesananService(new PesananConnectRepository());
 
