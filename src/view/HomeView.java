@@ -1,9 +1,10 @@
-
 package view;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import model.MenuItemData;
+import java.util.List;
 
 public class HomeView extends JFrame {
 
@@ -12,7 +13,7 @@ public class HomeView extends JFrame {
     private final Color warnaPutih = Color.WHITE;
     private final Color warnaBorder = new Color(213, 224, 231);
 
-    public HomeView() {
+    public HomeView(List<MenuItemData> daftarMenu) {
 
         setTitle("SI-MALA | Home");
         setSize(1100, 650);
@@ -75,37 +76,13 @@ public class HomeView extends JFrame {
         // MENU CARD
         // =========================
 
-        JPanel panelMenu = new JPanel(new GridLayout(2, 2, 20, 18));
+        JPanel panelMenu = new JPanel(new GridLayout(0, 2, 20, 18));
         panelMenu.setBackground(warnaBackground);
 
-        JPanel cardUser = buatCard(
-                "01",
-                "USER",
-                "Kelola data pengguna",
-                () -> bukaFrame(new KelolaUserFrame()));
-
-        JPanel cardPesanan = buatCard(
-                "02",
-                "PESANAN",
-                "Kelola data pesanan pelanggan",
-                () -> bukaFrame(new KelolaPesananFrame()));
-
-        JPanel cardLayanan = buatCard(
-                "03",
-                "LAYANAN",
-                "Kelola layanan laundry",
-                () -> bukaFrame(new KelolaLayananFrame()));
-
-        JPanel cardPembayaran = buatCard(
-                "04",
-                "LAPORAN PESANAN",
-                "Lihat laporan pesanan laundry anda",
-                () -> bukaFrame(new LaporanPesananFrame()));
-
-        panelMenu.add(cardUser);
-        panelMenu.add(cardPesanan);
-        panelMenu.add(cardLayanan);
-        panelMenu.add(cardPembayaran);
+        for (MenuItemData item : daftarMenu) {
+                JPanel card = buatCard(item);
+                panelMenu.add(card);
+        }
 
         // =========================
         // KONTEN TENGAH
@@ -170,11 +147,7 @@ public class HomeView extends JFrame {
     // METHOD MEMBUAT CARD
     // =========================
 
-    private JPanel buatCard(
-            String nomor,
-            String judul,
-            String deskripsi,
-            Runnable aksi) {
+    private JPanel buatCard(MenuItemData item) {
 
         JPanel card = new JPanel(new BorderLayout());
         card.setBackground(warnaPutih);
@@ -185,19 +158,19 @@ public class HomeView extends JFrame {
         card.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         // Nomor menu
-        JLabel lblNomor = new JLabel(nomor);
+        JLabel lblNomor = new JLabel(item.getNomor());
         lblNomor.setFont(new Font("Arial", Font.BOLD, 25));
         lblNomor.setForeground(warnaUtama);
         lblNomor.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         // Judul menu
-        JLabel lblJudul = new JLabel(judul);
+        JLabel lblJudul = new JLabel(item.getJudul());
         lblJudul.setFont(new Font("Arial", Font.BOLD, 19));
         lblJudul.setForeground(warnaUtama);
         lblJudul.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         // Deskripsi
-        JLabel lblDeskripsi = new JLabel(deskripsi);
+        JLabel lblDeskripsi = new JLabel(item.getDeskripsi());
         lblDeskripsi.setFont(new Font("Arial", Font.PLAIN, 14));
         lblDeskripsi.setForeground(new Color(85, 85, 85));
         lblDeskripsi.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -247,7 +220,7 @@ public class HomeView extends JFrame {
 
             @Override
             public void mouseClicked(MouseEvent e) {
-                aksi.run();
+                item.getAksi().jalankan();
             }
         });
 

@@ -1,14 +1,19 @@
 
 package view;
 
-import config.DatabaseConnection;
-
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.sql.*;
+import java.sql.SQLException;
 import java.text.NumberFormat;
+import java.util.List;
 import java.util.Locale;
+
+import model.LaporanPesanan;
+import model.RingkasanLaporan;
+import repository.LaporanConnectRepository;
+import repository.LaporanRepository;
+import service.LaporanService;
 
 public class LaporanPesananFrame extends JFrame {
 
@@ -32,7 +37,11 @@ public class LaporanPesananFrame extends JFrame {
     private final NumberFormat formatRupiah =
         NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
 
-    public LaporanPesananFrame() {
+    private final LaporanService laporanService;
+
+    public LaporanPesananFrame(LaporanService laporanService) {
+        this.laporanService = laporanService;
+
         setTitle("SI-MALA | Laporan Pesanan");
         setSize(1100, 700);
         setMinimumSize(new Dimension(900, 600));
@@ -139,7 +148,6 @@ public class LaporanPesananFrame extends JFrame {
         bagianTabel.add(scroll, BorderLayout.CENTER);
 
         konten.add(bagianTabel, BorderLayout.CENTER);
-
         utama.add(konten, BorderLayout.CENTER);
 
         add(utama);
@@ -176,79 +184,50 @@ public class LaporanPesananFrame extends JFrame {
         String jenis = cmbJenis.getSelectedItem().toString();
         String status = cmbStatus.getSelectedItem().toString();
 
-        StringBuilder sql = new StringBuilder("""
-            SELECT p.id_pesanan,
-                   u.nama_user,
-                   p.tgl_masuk,
-                   p.jenis_pesanan,
-                   p.status_pesanan,
-                   p.total_harga
-            FROM pesanan p
-            JOIN users u ON p.id_user = u.id_user
-            WHERE 1=1
-        """);
+        try {
+            // Mengambil data tabel melalui service
+            List<LaporanPesanan> daftarLaporan =
+                laporanService.getLaporanPesanan(
+                    mulai, akhir, jenis, status
+                );
 
-        if (!mulai.isEmpty()) {
-            sql.append(" AND p.tgl_masuk >= ? ");
-        }
-
-        if (!akhir.isEmpty()) {
-            sql.append(" AND p.tgl_masuk <= ? ");
-        }
-
-        if (!jenis.equals("Semua")) {
-            sql.append(" AND p.jenis_pesanan = ? ");
-        }
-
-        if (!status.equals("Semua")) {
-            sql.append(" AND p.status_pesanan = ? ");
-        }
-
-        sql.append(" ORDER BY p.tgl_masuk DESC ");
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-
-            int index = 1;
-
-            if (!mulai.isEmpty()) {
-                ps.setDate(index++, Date.valueOf(mulai));
+            for (LaporanPesanan laporan : daftarLaporan) {
+                model.addRow(new Object[]{
+                    laporan.getIdPesanan(),
+                    laporan.getNamaPelanggan(),
+                    laporan.getTanggal(),
+                    laporan.getJenisPesanan(),
+                    laporan.getStatusPesanan(),
+                    formatRupiah.format(laporan.getTotalHarga())
+                });
             }
 
-            if (!akhir.isEmpty()) {
-                ps.setDate(index++, Date.valueOf(akhir));
-            }
+            // Mengambil data ringkasan melalui service
+            RingkasanLaporan ringkasan =
+                laporanService.getRingkasan(mulai, akhir);
 
-            if (!jenis.equals("Semua")) {
-                ps.setString(index++, jenis);
-            }
+            lblTotalPesanan.setText(
+                String.valueOf(ringkasan.getTotalPesanan())
+            );
 
-            if (!status.equals("Semua")) {
-                ps.setString(index++, status);
-            }
+            lblPesananSelesai.setText(
+                String.valueOf(ringkasan.getPesananSelesai())
+            );
 
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    model.addRow(new Object[]{
-                        rs.getInt("id_pesanan"),
-                        rs.getString("nama_user"),
-                        rs.getDate("tgl_masuk"),
-                        rs.getString("jenis_pesanan"),
-                        rs.getString("status_pesanan"),
-                        formatRupiah.format(
-                            rs.getBigDecimal("total_harga")
-                        )
-                    });
-                }
-            }
+            lblPesananDiproses.setText(
+                String.valueOf(ringkasan.getPesananDiproses())
+            );
 
-            hitungRingkasan(conn, mulai, akhir);
+            lblPendapatan.setText(
+                formatRupiah.format(ringkasan.getTotalPendapatan())
+            );
 
         } catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(
                 this,
                 "Format tanggal harus YYYY-MM-DD.\nContoh: 2026-12-04"
             );
+
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(
                 this,
@@ -258,79 +237,16 @@ public class LaporanPesananFrame extends JFrame {
         }
     }
 
-    private void hitungRingkasan(
-        Connection conn, String mulai, String akhir
-    ) throws SQLException {
-
-        StringBuilder sql = new StringBuilder("""
-            SELECT
-                COUNT(*) AS total,
-                COUNT(*) FILTER (
-                    WHERE LOWER(status_pesanan) = 'selesai'
-                ) AS selesai,
-                COUNT(*) FILTER (
-                    WHERE LOWER(status_pesanan) <> 'selesai'
-                ) AS diproses,
-                COALESCE(
-                    SUM(total_harga) FILTER (
-                        WHERE LOWER(status_pesanan) = 'selesai'
-                    ), 0
-                ) AS pendapatan
-            FROM pesanan
-            WHERE 1=1
-        """);
-
-        if (!mulai.isEmpty()) {
-            sql.append(" AND tgl_masuk >= ? ");
-        }
-
-        if (!akhir.isEmpty()) {
-            sql.append(" AND tgl_masuk <= ? ");
-        }
-
-        try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-            int index = 1;
-
-            if (!mulai.isEmpty()) {
-                ps.setDate(index++, Date.valueOf(mulai));
-            }
-
-            if (!akhir.isEmpty()) {
-                ps.setDate(index++, Date.valueOf(akhir));
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    lblTotalPesanan.setText(
-                        rs.getString("total")
-                    );
-
-                    lblPesananSelesai.setText(
-                        rs.getString("selesai")
-                    );
-
-                    lblPesananDiproses.setText(
-                        rs.getString("diproses")
-                    );
-
-                    lblPendapatan.setText(
-                        formatRupiah.format(
-                            rs.getBigDecimal("pendapatan")
-                        )
-                    );
-                }
-            }
-        }
-    }
-
     private void cetakLaporan() {
         try {
             boolean berhasil = tabel.print();
+
             if (berhasil) {
                 JOptionPane.showMessageDialog(
                     this, "Laporan berhasil dicetak."
                 );
             }
+
         } catch (Exception e) {
             JOptionPane.showMessageDialog(
                 this,
@@ -340,8 +256,14 @@ public class LaporanPesananFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() ->
-            new LaporanPesananFrame().setVisible(true)
-        );
+        SwingUtilities.invokeLater(() -> {
+            LaporanRepository repository =
+                new LaporanConnectRepository();
+
+            LaporanService service =
+                new LaporanService(repository);
+
+            new LaporanPesananFrame(service).setVisible(true);
+        });
     }
 }

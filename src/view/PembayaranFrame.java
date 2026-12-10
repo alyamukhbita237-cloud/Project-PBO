@@ -1,9 +1,11 @@
-
 package view;
 
 import javax.swing.*;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.sql.SQLException;
+
+import service.PembayaranService;
 
 public class PembayaranFrame extends JFrame {
 
@@ -13,22 +15,27 @@ public class PembayaranFrame extends JFrame {
     private JLabel lblTotalHarga;
 
     private JComboBox<String> cmbMetodePembayaran;
+    private JButton btnProses;
 
-    private int idPesanan;
-    private String namaPelanggan;
-    private String jenisPesanan;
-    private BigDecimal totalHarga;
+    private final int idPesanan;
+    private final String namaPelanggan;
+    private final String jenisPesanan;
+    private final BigDecimal totalHarga;
+
+    private final PembayaranService pembayaranService;
 
     public PembayaranFrame(
             int idPesanan,
             String namaPelanggan,
             String jenisPesanan,
-            BigDecimal totalHarga) {
+            BigDecimal totalHarga,
+            PembayaranService pembayaranService) {
 
         this.idPesanan = idPesanan;
         this.namaPelanggan = namaPelanggan;
         this.jenisPesanan = jenisPesanan;
         this.totalHarga = totalHarga;
+        this.pembayaranService = pembayaranService;
 
         setTitle("SI-MALA | Pembayaran");
         setSize(600, 500);
@@ -82,7 +89,6 @@ public class PembayaranFrame extends JFrame {
         );
 
         lblNamaPelanggan = new JLabel(namaPelanggan);
-
         lblJenisPesanan = new JLabel(jenisPesanan);
 
         lblTotalHarga = new JLabel(
@@ -114,8 +120,7 @@ public class PembayaranFrame extends JFrame {
         cmbMetodePembayaran = new JComboBox<>(
             new String[]{
                 "Tunai",
-                "Transfer",
-                "QRIS"
+                "Transfer"
             }
         );
 
@@ -131,14 +136,9 @@ public class PembayaranFrame extends JFrame {
 
         JButton btnKembali = new JButton("Kembali");
 
-        JButton btnProses = new JButton(
-            "Proses Pembayaran"
-        );
+        btnProses = new JButton("Proses Pembayaran");
 
-        btnProses.setBackground(
-            new Color(0, 83, 116)
-        );
-
+        btnProses.setBackground(new Color(0, 83, 116));
         btnProses.setForeground(Color.BLACK);
         btnProses.setFocusPainted(false);
 
@@ -159,7 +159,7 @@ public class PembayaranFrame extends JFrame {
     private void prosesPembayaran() {
 
         String metodePembayaran =
-            cmbMetodePembayaran.getSelectedItem().toString();
+            (String) cmbMetodePembayaran.getSelectedItem();
 
         int pilihan = JOptionPane.showConfirmDialog(
             this,
@@ -172,17 +172,43 @@ public class PembayaranFrame extends JFrame {
             JOptionPane.YES_NO_OPTION
         );
 
-        if (pilihan == JOptionPane.YES_OPTION) {
+        if (pilihan != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        // Mencegah klik pembayaran berulang
+        btnProses.setEnabled(false);
+
+        try {
+
+            pembayaranService.prosesPembayaran(
+                idPesanan,
+                metodePembayaran,
+                totalHarga
+            );
 
             JOptionPane.showMessageDialog(
                 this,
-                "Data pembayaran siap diproses!\n"
+                "Pembayaran berhasil disimpan!\n"
                 + "ID Pesanan: " + idPesanan
                 + "\nMetode: " + metodePembayaran
+                + "\nStatus: Lunas",
+                "Pembayaran Berhasil",
+                JOptionPane.INFORMATION_MESSAGE
             );
 
             dispose();
+
+        } catch (SQLException | IllegalArgumentException e) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Pembayaran gagal diproses!\n" + e.getMessage(),
+                "Kesalahan Pembayaran",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+            btnProses.setEnabled(true);
         }
     }
-
 }
